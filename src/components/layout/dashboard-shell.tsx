@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useState } from "react";
 import {
   BarChart3,
   Boxes,
@@ -22,7 +23,7 @@ const navigation = [
   { label: "Reports", href: "/reports", icon: BarChart3 },
 ];
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+function Sidebar({ onNavigate, pathname }: { onNavigate?: () => void; pathname: string }) {
   return (
     <div className="flex h-full flex-col bg-stone-950 text-stone-300">
       <div className="flex h-[84px] items-center gap-3 border-b border-white/10 px-6">
@@ -38,7 +39,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-6">
         <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-600">Workspace</p>
         {navigation.map(({ label, href, icon: Icon }) => {
-          const active = label === "Dashboard";
+          const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={label}
@@ -71,13 +72,26 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function CurrentSidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return <Sidebar onNavigate={onNavigate} pathname={pathname} />;
+}
+
+function SidebarSlot({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Suspense fallback={<Sidebar onNavigate={onNavigate} pathname="/" />}>
+      <CurrentSidebar onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#faf9f6] lg:flex">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] lg:block">
-        <Sidebar />
+        <SidebarSlot />
       </aside>
 
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-stone-200/80 bg-[#faf9f6]/95 px-4 backdrop-blur lg:hidden">
@@ -115,7 +129,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             >
               <X aria-hidden="true" className="size-5" />
             </button>
-            <Sidebar onNavigate={() => setOpen(false)} />
+            <SidebarSlot onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}
